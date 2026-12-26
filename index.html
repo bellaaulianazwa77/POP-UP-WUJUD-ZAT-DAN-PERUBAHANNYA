@@ -1,0 +1,89 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wujud Zat dan Perubahannya – Kelas III</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{font-family:"Comic Sans MS","Chalkboard SE",Nunito,sans-serif;background:#5a3418;color:#fff}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;background:#5a3418;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app.penuh{position:fixed;inset:0;z-index:9}
+header,footer{text-align:center;padding:6px 8px}h1{font-size:clamp(16px,3vw,26px);color:#ffd64a}header p{font-size:13px}
+main{flex:1;position:relative;min-height:0;touch-action:pan-y}
+main>img,video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+video{visibility:hidden}.main video{visibility:visible}
+main>img.pudar{animation:pudar .6s}@keyframes pudar{from{opacity:0}}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;background:#ffd64a;color:#3b2010;padding:8px 14px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{cursor:default}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;padding:0;font-size:22px;z-index:3;box-shadow:0 3px 8px #0008}
+.nav:disabled{opacity:.35}#prev{left:8px}#next{right:8px}
+#buka{position:absolute;left:50%;bottom:1%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(14px,3vw,22px);z-index:2;box-shadow:0 4px 12px #0008}
+#kuis{position:absolute;inset:4px 68px;overflow:auto;background:#fff8e6;color:#3b2010;border-radius:16px;padding:14px;z-index:2;display:flex}
+#isi{margin:auto;width:100%;max-width:620px}#isi h2{font-size:18px;margin-bottom:8px}
+#isi button{display:block;width:100%;text-align:left;margin:7px 0;background:#d9efff}
+#isi button.benar{background:#8be08b}#isi button.salah{background:#ff9d9d}#isi button.lanjut{background:#ffd64a;text-align:center}
+[hidden]{display:none!important}
+#titik{display:flex;justify-content:center;gap:7px;margin:6px 0}#titik i{width:10px;height:10px;border-radius:50%;background:#fff5}#titik i.aktif{background:#ffd64a}
+footer button{margin:0 4px}
+</style></head><body><div id="app">
+<header><h1>Wujud Zat dan Perubahannya</h1><p>Kelas III</p></header>
+<main><img id="gbr" src="img/sampul.jpg" alt="Sampul"><video id="vid" playsinline preload="auto"></video>
+<button id="buka">Ketuk untuk membuka buku</button><section id="kuis" hidden><div id="isi" aria-live="polite"></div></section>
+<button class="nav" id="prev" aria-label="Halaman sebelumnya">◀</button><button class="nav" id="next" aria-label="Halaman berikutnya">▶</button></main>
+<footer><div id="nama" aria-live="polite"></div><div id="titik"></div><button id="suara">🔊 Suara</button><button id="layar">⛶ Layar penuh</button></footer></div>
+<script>
+const NAMA=['Sampul','Mengenal Wujud Zat','Mengenal Benda Padat','Mengenal Benda Cair','Mengenal Benda Gas','Mencair dan Membeku','Menguap dan Mengembun','Menyublim dan Mengkristal','Perubahan Wujud di Sekitar Kita','Soal Evaluasi'];
+const SOAL=[ // [pertanyaan, pilihan, nomor jawaban benar mulai dari 0]
+['Benda yang bentuk dan ukurannya tetap adalah …',['Air','Batu','Uap air'],1],
+['Bagaimana bentuk benda cair?',['Selalu tetap','Mengikuti bentuk wadahnya','Selalu bulat'],1],
+['Es batu yang berubah menjadi air disebut …',['Membeku','Menguap','Mencair'],2],
+['Titik-titik air di luar gelas berisi es terjadi karena …',['Mengembun','Menyublim','Membeku'],0],
+['Kapur barus yang lama-lama habis mengalami …',['Mengkristal','Menyublim','Mencair'],1]];
+const $=id=>document.getElementById(id),gbr=$('gbr'),vid=$('vid'),main=document.querySelector('main');
+let hal=0,sibuk=false,bisu=false,no=0,skor=0,ac;
+const src=h=>h?`img/halaman${h}.jpg`:'img/sampul.jpg';
+for(let i=0;i<10;i++){new Image().src=src(i);$('titik').append(document.createElement('i'))}
+function tampil(h,pudar){
+ hal=h;sibuk=false;gbr.src=src(h);gbr.alt=NAMA[h];
+ gbr.classList.remove('pudar');if(pudar){void gbr.offsetWidth;gbr.classList.add('pudar')}
+ $('nama').textContent=NAMA[h];[...$('titik').children].forEach((t,i)=>t.classList.toggle('aktif',i==h));
+ $('buka').hidden=h!=0;$('prev').disabled=h==0;$('kuis').hidden=h!=9;$('next').disabled=false;
+ $('next').setAttribute('aria-label',h==9?'Ulangi dari sampul':'Halaman berikutnya');
+ if(h==9){no=skor=0;soal()}
+ if(h<9){vid.src=`video/video${h+1}.mp4`;vid.load()}
+}
+function maju(){
+ if(sibuk)return;if(hal==9)return tampil(0,true);
+ sibuk=true;$('buka').hidden=true;$('next').disabled=$('prev').disabled=true;
+ const tujuan=hal+1;let beres=false;
+ const selesai=()=>{if(beres)return;beres=true;gbr.src=src(tujuan);
+  (gbr.decode?gbr.decode():Promise.resolve()).catch(()=>{}).then(()=>{main.classList.remove('main');tampil(tujuan)})};
+ vid.onended=vid.onerror=selesai;vid.muted=bisu;
+ vid.onplaying=()=>main.classList.add('main');
+ vid.play().catch(selesai);
+}
+function mundur(){if(!sibuk&&hal>0)tampil(hal-1,true)}
+function bunyi(benar){
+ if(bisu)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=ac||new C();ac.resume();
+ (benar?[523,659,784,1047]:[220,165]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(benar?.11:.22);
+  o.type=benar?'triangle':'sawtooth';o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)});
+}
+function el(tag,teks,induk=$('isi')){const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e}
+function soal(){
+ $('isi').textContent='';
+ if(no==SOAL.length){el('h2',`Selesai! Nilaimu ${skor*20} (${skor} dari 5 benar).`);
+  const u=el('button','Ulangi soal');u.className='lanjut';u.onclick=()=>{no=skor=0;soal()};return}
+ const [t,p,b]=SOAL[no];el('h2',`${no+1}. ${t}`);
+ const tombol=p.map((x,i)=>{const k=el('button',x);k.onclick=()=>{
+  tombol.forEach(y=>y.disabled=true);const ok=i==b;bunyi(ok);if(ok)skor++;else k.className='salah';tombol[b].className='benar';
+  el('p',ok?'✅ Benar, hebat!':`❌ Belum tepat. Jawaban yang benar: ${p[b]}.`);
+  const l=el('button',no<4?'Soal berikutnya':'Lihat nilai');l.className='lanjut';l.onclick=()=>{no++;soal()};l.scrollIntoView({block:'nearest'})};return k});
+}
+$('next').onclick=$('buka').onclick=maju;$('prev').onclick=mundur;
+gbr.onclick=()=>{if(hal==0)maju()};
+$('suara').onclick=()=>{bisu=!bisu;vid.muted=bisu;$('suara').textContent=bisu?'🔇 Senyap':'🔊 Suara'};
+$('layar').onclick=()=>{const a=$('app'),d=document,aktif=d.fullscreenElement||d.webkitFullscreenElement,minta=a.requestFullscreen||a.webkitRequestFullscreen;
+ if(aktif)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else if(minta)minta.call(a);else a.classList.toggle('penuh')};
+addEventListener('keydown',e=>{if(e.key=='ArrowRight')maju();if(e.key=='ArrowLeft')mundur()});
+let x0,y0;main.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+main.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))dx<0?maju():mundur()});
+tampil(0);
+</script></body></html>
